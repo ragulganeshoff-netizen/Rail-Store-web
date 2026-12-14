@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<section class="landing-hero card">
+    <div class="landing-hero-content">
+        <span class="eyebrow">RailStore &middot; Secure Software &amp; Build Distribution</span>
+        <h1>Ship Public Releases and Private Early Access on RailStore</h1>
+        <p class="landing-lead">
+            Browse verified product releases below. Sign in to download builds, unlock Early Access releases, or send feedback directly to vendors.
+        </p>
+
+        <div class="landing-cta-row">
+            {% if current_user %}
+                <a href="{{ url_for(dashboard_endpoint) }}" class="btn btn-primary">Go to {{ current_user.role|capitalize }} Dashboard</a>
+            {% else %}
+                <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Create Account</a>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-secondary">Sign In to Download</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="landing-hero-panel" aria-hidden="true">
+        <div class="hero-preview-card">
+            <div class="hero-preview-top">
+                <span class="status-badge status-public">Verified Catalog</span>
+                <span class="muted-text">GitHub HTTPS</span>
+            </div>
+            <strong>{{ products|length }} Available Release{{ "" if products|length == 1 else "s" }}</strong>
+            <p class="muted-text">Click any product card below to inspect screenshots and details.</p>
+            <div class="hero-preview-bar">
+                <span></span>
+            </div>
+            <div class="hero-preview-meta">
+                <span>Public Preview</span>
+                <span>Login Required to Download</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="catalog-section" id="catalog">
+    <div class="section-heading section-heading-split">
+        <div class="section-heading">
+            <h2>All Products</h2>
+            <span class="count-pill">{{ products|length }}</span>
+        </div>
+
+        <form method="GET" action="{{ url_for('index') }}" class="search-bar landing-search-bar">
+            <input type="search" name="q" value="{{ search_query }}" placeholder="Search products or studios..." aria-label="Search products">
+            <button type="submit" class="btn btn-primary btn-sm">Search</button>
+            {% if search_query %}
+            <a href="{{ url_for('index') }}" class="btn btn-ghost btn-sm">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+
+    {% if products %}
+    <div class="product-grid">
+        {% for product in products %}
+        <a href="{{ url_for('product_detail', product_id=product.id) }}" class="card product-card product-card-link {% if product.status == 'early_access' %}product-card-early{% endif %}">
+            <div class="product-thumb-wrap">
+                <img src="{{ url_for('uploaded_image', filename=product.image_filename) }}" alt="{{ product.name }}" class="product-thumb" loading="lazy">
+                <span class="status-badge status-{{ product.status }}">
+                    {{ "Early Access" if product.status == "early_access" else "Public" }}
+                </span>
+            </div>
+            <div class="product-body">
+                <span class="production-label">{{ product.production_name }}</span>
+                <h3 class="product-title">{{ product.name }}</h3>
+                <div class="product-meta">
+                    <span>Size: <strong>{{ product.file_size }}</strong></span>
+                    {% if product.release_date %}
+                    <span>Release: <strong>{{ product.release_date.strftime('%Y-%m-%d') }}</strong></span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="product-actions">
+                <span class="btn btn-secondary btn-block">View Product &rarr;</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state">
+        <h3>No products available</h3>
+        <p class="muted-text">
+            {% if search_query %}
+                No products matched "{{ search_query }}".
+            {% else %}
+                Vendors have not published any products yet.
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

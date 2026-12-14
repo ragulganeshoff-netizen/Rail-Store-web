@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit Product" if mode == "edit" else "Add Product" }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <span class="eyebrow">Vendor Catalog</span>
+        <h1>{{ "Edit Product" if mode == "edit" else "Add New Product" }}</h1>
+        <p class="muted-text">Only verified github.com HTTPS download links and safe image uploads are permitted.</p>
+    </div>
+    <a href="{{ url_for('vendor.dashboard') }}" class="btn btn-secondary">&larr; Back to Products</a>
+</section>
+
+<section class="card form-card">
+    <form method="POST" enctype="multipart/form-data" class="styled-form" id="productForm" novalidate data-loading-form data-mode="{{ mode }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="productName">Product Name</label>
+                <input type="text" id="productName" name="name" value="{{ form_data.name }}" placeholder="e.g., Nova CLI v2.4" required>
+                <small class="field-error" data-error-for="productName"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="fileSize">File Size</label>
+                <input type="text" id="fileSize" name="file_size" value="{{ form_data.file_size }}" placeholder="e.g., 24.5 MB" required>
+                <small class="field-error" data-error-for="fileSize"></small>
+            </div>
+
+            <div class="form-group form-span-2">
+                <label for="githubUrl">GitHub Download Link</label>
+                <input type="url" id="githubUrl" name="github_url" value="{{ form_data.github_url }}" placeholder="https://github.com/owner/repo/releases/latest" required>
+                <small class="field-hint">Must be an HTTPS link on github.com.</small>
+                <small class="field-error" data-error-for="githubUrl"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="productStatus">Visibility Status</label>
+                <select id="productStatus" name="status" required>
+                    <option value="public" {% if form_data.status == 'public' %}selected{% endif %}>Public (Visible to all users)</option>
+                    <option value="early_access" {% if form_data.status == 'early_access' %}selected{% endif %}>Early Access (Granted users only)</option>
+                </select>
+                <small class="field-error" data-error-for="productStatus"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="releaseDate">Optional Release Date</label>
+                <input type="date" id="releaseDate" name="release_date" value="{{ form_data.release_date }}">
+                <small class="field-hint">Early Access products automatically turn Public on this date.</small>
+                <small class="field-error" data-error-for="releaseDate"></small>
+            </div>
+
+            <div class="form-group form-span-2">
+                <label for="productImage">Product Thumbnail {{ "(leave blank to keep current)" if mode == "edit" else "" }}</label>
+                <input type="file" id="productImage" name="image" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" {% if mode != "edit" %}required{% endif %}>
+                <small class="field-hint">Main card thumbnail. PNG, JPG, JPEG, or WEBP up to 5 MB.</small>
+                <small class="field-error" data-error-for="productImage"></small>
+
+                <div class="image-preview-box" id="imagePreviewBox" {% if not product %}hidden{% endif %}>
+                    <img
+                        id="imagePreview"
+                        src="{% if product %}{{ url_for('uploaded_image', filename=product.image_filename) }}{% endif %}"
+                        alt="Thumbnail preview"
+                    >
+                </div>
+            </div>
+
+            <div class="form-group form-span-2">
+                <label>4 Product Images {{ "(upload to replace any slot)" if mode == "edit" else "(all 4 required)" }}</label>
+                <small class="field-hint">Screenshots or product showcase images displayed on the product view page.</small>
+                <div class="gallery-upload-grid">
+                    {% for slot in range(1, 5) %}
+                    {% set existing_fn = gallery_map.get(slot) if gallery_map else None %}
+                    <div class="gallery-upload-slot">
+                        <label for="galleryImage{{ slot }}">Product Image {{ slot }}</label>
+                        <input
+                            type="file"
+                            id="galleryImage{{ slot }}"
+                            name="gallery_image_{{ slot }}"
+                            class="gallery-file-input"
+                            data-preview-img="galleryPreview{{ slot }}"
+                            data-preview-box="galleryPreviewBox{{ slot }}"
+                            accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                            {% if mode != "edit" %}required{% endif %}
+                        >
+                        <small class="field-error" data-error-for="galleryImage{{ slot }}"></small>
+                        <div class="image-preview-box image-preview-sm" id="galleryPreviewBox{{ slot }}" {% if not existing_fn %}hidden{% endif %}>
+                            <img
+                                id="galleryPreview{{ slot }}"
+                                src="{% if existing_fn %}{{ url_for('uploaded_image', filename=existing_fn) }}{% endif %}"
+                                alt="Product image {{ slot }} preview"
+                            >
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('vendor.dashboard') }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary btn-submit">
+                <span class="btn-label">{{ "Save Changes" if mode == "edit" else "Publish Product" }}</span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+        </div>
+    </form>
+</section>
+
+<section class="card github-guide-card" aria-labelledby="githubGuideTitle">
+    <span class="eyebrow">Vendor Upload Guide</span>
+    <h2 id="githubGuideTitle">How to Upload Product Files to GitHub (Step by Step)</h2>
+    <p class="muted-text">Follow these steps to host your build files on GitHub and get a valid <code>https://github.com/...</code> download link:</p>
+
+    <ol class="guide-steps">
+        <li>
+            <strong>1. Sign in to GitHub and create a repository</strong>
+            <p>Go to <a href="https://github.com" target="_blank" rel="noopener noreferrer">github.com</a>, click the <strong>+</strong> icon in the top-right corner, select <strong>New repository</strong>, enter a repository name (for example, <code>my-app-release</code>), set visibility to <strong>Public</strong>, and click <strong>Create repository</strong>.</p>
+        </li>
+        <li>
+            <strong>2. Upload your product build file via GitHub Releases (Recommended)</strong>
+            <p>Open your repository, click <strong>Releases</strong> on the right sidebar (or <strong>Create a new release</strong>), enter a version tag such as <code>v1.0.0</code> and a release title, drag and drop your <code>.zip</code>, <code>.exe</code>, <code>.msi</code>, or <code>.apk</code> file into <strong>Attach binaries by dropping them here or selecting them</strong>, and click <strong>Publish release</strong>.</p>
+        </li>
+        <li>
+            <strong>3. Alternative: Upload directly to the repository</strong>
+            <p>If your build is small (under 25 MB via browser), click <strong>Add file</strong> &rarr; <strong>Upload files</strong>, drag your file into the page, and click <strong>Commit changes</strong>.</p>
+        </li>
+        <li>
+            <strong>4. Copy the GitHub download link</strong>
+            <p>On your published Release page, right-click the uploaded file under <strong>Assets</strong> and choose <strong>Copy link address</strong> (or copy the Release page URL such as <code>https://github.com/yourname/my-app-release/releases/tag/v1.0.0</code> or <code>.../releases/latest</code>).</p>
+        </li>
+        <li>
+            <strong>5. Paste the link into RailStore</strong>
+            <p>Paste the copied <code>https://github.com/...</code> URL into the <strong>GitHub Download Link</strong> field above, add your Thumbnail and 4 Product Images, and click <strong>Publish Product</strong>.</p>
+        </li>
+    </ol>
+</section>
+{% endblock %}

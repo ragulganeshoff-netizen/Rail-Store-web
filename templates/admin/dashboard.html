@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Admin Overview{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <span class="eyebrow">Administration</span>
+        <h1>Platform Overview</h1>
+        <p class="muted-text">Monitor users, vendors, product releases, early access grants, and feedback.</p>
+    </div>
+    <div class="page-head-actions">
+        <a href="{{ url_for('admin.users') }}" class="btn btn-secondary">Manage Accounts</a>
+        <a href="{{ url_for('admin.early_access') }}" class="btn btn-primary">Early Access</a>
+    </div>
+</section>
+
+<section class="stats-grid stats-grid-4">
+    <div class="stat-card">
+        <span class="stat-label">Total Users</span>
+        <strong class="stat-value">{{ totals.total_users or 0 }}</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Total Vendors</span>
+        <strong class="stat-value">{{ totals.total_vendors or 0 }}</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Total Products</span>
+        <strong class="stat-value">{{ totals.total_products or 0 }}</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Total Feedback</span>
+        <strong class="stat-value">{{ totals.total_feedback or 0 }}</strong>
+    </div>
+</section>
+
+<section class="insight-strip">
+    <span class="insight-pill">Early Access Products: <strong>{{ totals.early_access_products or 0 }}</strong></span>
+    <span class="insight-pill">Blocked Accounts: <strong>{{ totals.blocked_accounts or 0 }}</strong></span>
+    <span class="insight-pill">Pending Feedback Replies: <strong>{{ totals.pending_feedback or 0 }}</strong></span>
+</section>
+
+<section class="two-col-grid">
+    <div class="card">
+        <div class="card-head-inline">
+            <h2>Recent Products</h2>
+            <a href="{{ url_for('admin.products') }}" class="btn btn-ghost btn-sm">View All</a>
+        </div>
+        {% if recent_products %}
+        <div class="list-rows">
+            {% for p in recent_products %}
+            <div class="list-row">
+                <div>
+                    <strong>{{ p.name }}</strong>
+                    <small class="muted-text">{{ p.production_name }}</small>
+                </div>
+                <span class="status-badge status-{{ p.status }}">
+                    {{ "Early Access" if p.status == "early_access" else "Public" }}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted-text">No products uploaded yet.</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-head-inline">
+            <h2>Recent Feedback</h2>
+            <a href="{{ url_for('admin.feedback') }}" class="btn btn-ghost btn-sm">View All</a>
+        </div>
+        {% if recent_feedback %}
+        <div class="list-rows">
+            {% for f in recent_feedback %}
+            <div class="list-row">
+                <div>
+                    <strong>{{ f.subject }}</strong>
+                    <small class="muted-text">{{ f.sender_name }} ({{ f.sender_role|capitalize }}) &rarr; {{ f.recipient_role|capitalize }}</small>
+                </div>
+                {% if f.admin_reply %}
+                <span class="status-badge status-public">Replied</span>
+                {% else %}
+                <span class="status-badge status-pending">Pending</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted-text">No feedback submitted yet.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

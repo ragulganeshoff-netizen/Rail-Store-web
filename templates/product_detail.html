@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <span class="eyebrow">{{ product.production_name }}</span>
+        <h1>{{ product.name }}</h1>
+        <p class="muted-text">Published by {{ product.vendor_name }} ({{ product.production_name }})</p>
+    </div>
+    <div class="page-head-actions">
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">&larr; Back to All Products</a>
+        {% if current_user %}
+        <a href="{{ url_for(dashboard_endpoint) }}" class="btn btn-ghost">My Dashboard</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="card product-detail-card">
+    <div class="product-detail-grid">
+        <div class="product-gallery-col">
+            <div class="detail-main-image-wrap">
+                <img
+                    id="detailMainImage"
+                    src="{{ url_for('uploaded_image', filename=product.image_filename) }}"
+                    alt="{{ product.name }} main preview"
+                    class="detail-main-image"
+                >
+                <span class="status-badge status-{{ product.status }}">
+                    {{ "Early Access" if product.status == "early_access" else "Public" }}
+                </span>
+            </div>
+
+            <div class="gallery-strip" role="list" aria-label="Product images">
+                <button
+                    type="button"
+                    class="gallery-thumb-btn is-active"
+                    data-gallery-src="{{ url_for('uploaded_image', filename=product.image_filename) }}"
+                    data-gallery-alt="{{ product.name }} thumbnail"
+                    aria-label="View Thumbnail"
+                >
+                    <img src="{{ url_for('uploaded_image', filename=product.image_filename) }}" alt="Thumbnail">
+                </button>
+                {% for img in gallery_images %}
+                <button
+                    type="button"
+                    class="gallery-thumb-btn"
+                    data-gallery-src="{{ url_for('uploaded_image', filename=img.image_filename) }}"
+                    data-gallery-alt="{{ product.name }} image {{ loop.index }}"
+                    aria-label="View Image {{ loop.index }}"
+                >
+                    <img src="{{ url_for('uploaded_image', filename=img.image_filename) }}" alt="Product image {{ loop.index }}">
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="product-detail-info">
+            <h2>Product Details</h2>
+            <div class="detail-specs">
+                <div class="spec-row">
+                    <span class="muted-text">Studio / Production</span>
+                    <strong>{{ product.production_name }}</strong>
+                </div>
+                <div class="spec-row">
+                    <span class="muted-text">File Size</span>
+                    <strong>{{ product.file_size }}</strong>
+                </div>
+                <div class="spec-row">
+                    <span class="muted-text">Visibility</span>
+                    <span class="status-badge status-{{ product.status }}">
+                        {{ "Early Access" if product.status == "early_access" else "Public" }}
+                    </span>
+                </div>
+                {% if product.release_date %}
+                <div class="spec-row">
+                    <span class="muted-text">Release Date</span>
+                    <strong>{{ product.release_date.strftime('%Y-%m-%d') }}</strong>
+                </div>
+                {% endif %}
+                <div class="spec-row">
+                    <span class="muted-text">Published On</span>
+                    <strong>{{ product.created_at.strftime('%Y-%m-%d') }}</strong>
+                </div>
+            </div>
+
+            <div class="detail-download-box">
+                {% if can_download %}
+                    <a href="{{ url_for('product_download', product_id=product.id) }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">
+                        Download Build
+                    </a>
+                {% elif not current_user %}
+                    <div class="download-locked-box">
+                        <p class="muted-text">You must be signed in to download this product.</p>
+                        <div class="detail-locked-actions">
+                            <button type="button" class="btn btn-secondary" disabled>Download Locked</button>
+                            <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Sign In to Download</a>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="download-locked-box">
+                        <p class="muted-text">Your account does not have download access for this build.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if current_user and current_user.role == 'admin' %}
+            <div class="admin-detail-bar">
+                <span class="eyebrow">Admin Controls</span>
+                <div class="row-actions">
+                    <a href="{{ url_for('admin.edit_product', product_id=product.id) }}" class="btn btn-secondary btn-sm">Edit Product</a>
+                    <form method="POST" action="{{ url_for('admin.delete_product', product_id=product.id) }}" class="inline-form" data-confirm="Delete '{{ product.name }}'? This action cannot be undone.">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-danger btn-sm">Delete Product</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<section class="card product-feedback-card" id="product-feedback">
+    <div class="card-head-inline">
+        <div>
+            <span class="eyebrow">Direct Vendor Feedback</span>
+            <h2>Send Feedback for {{ product.name }}</h2>
+            <p class="muted-text">Messages submitted here go directly to <strong>{{ product.production_name }}</strong> (this product's vendor only).</p>
+        </div>
+    </div>
+
+    {% if current_user %}
+    <div class="two-col-grid product-feedback-grid">
+        <form method="POST" action="{{ url_for('product_detail', product_id=product.id) }}" class="styled-form" id="productFeedbackForm" novalidate data-loading-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="pfSubject">Subject</label>
+                <input type="text" id="pfSubject" name="subject" value="{{ form_data.subject }}" placeholder="Question or feedback about {{ product.name }}" required>
+                <small class="field-error" data-error-for="pfSubject"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="pfMessage">Message</label>
+                <textarea id="pfMessage" name="message" rows="4" placeholder="Write your feedback for {{ product.production_name }}..." required>{{ form_data.message }}</textarea>
+                <small class="field-error" data-error-for="pfMessage"></small>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-submit">
+                <span class="btn-label">Send Feedback to Vendor</span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+        </form>
+
+        <div>
+            <h3>Your Feedback on This Product</h3>
+            {% if user_product_feedback %}
+            <div class="feedback-list">
+                {% for item in user_product_feedback %}
+                <article class="feedback-item">
+                    <div class="feedback-item-head">
+                        <strong>{{ item.subject }}</strong>
+                        <span class="muted-text">{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                    </div>
+                    <p>{{ item.message }}</p>
+                    {% if item.admin_reply %}
+                    <div class="reply-box">
+                        <strong>Reply:</strong> {{ item.admin_reply }}
+                    </div>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="muted-text">You haven't sent feedback for this product yet.</p>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <div class="download-locked-box">
+        <p class="muted-text">Please sign in to send feedback to {{ product.production_name }}.</p>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Sign In to Send Feedback</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

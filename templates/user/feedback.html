@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Send Feedback{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <span class="eyebrow">Support &amp; Feedback</span>
+        <h1>Send Feedback</h1>
+        <p class="muted-text">Send feedback directly to Admin or to the Vendor of a product available to you.</p>
+    </div>
+    <a href="{{ url_for('user.dashboard') }}" class="btn btn-secondary">&larr; Back to Products</a>
+</section>
+
+<section class="two-col-grid">
+    <div class="card">
+        <h2>New Feedback Message</h2>
+        <form method="POST" action="{{ url_for('user.feedback') }}" class="styled-form" id="userFeedbackForm" novalidate data-loading-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="recipientChoice">Recipient</label>
+                <select id="recipientChoice" name="recipient_choice" required>
+                    <option value="admin" {% if form_data.recipient_choice == 'admin' %}selected{% endif %}>Admin (Platform Support)</option>
+                    {% if accessible_products %}
+                    <optgroup label="Product Vendors">
+                        {% for item in accessible_products %}
+                        {% set option_val = 'product:' ~ item.id %}
+                        <option value="{{ option_val }}" {% if form_data.recipient_choice == option_val %}selected{% endif %}>
+                            {{ item.production_name }} — {{ item.name }}
+                        </option>
+                        {% endfor %}
+                    </optgroup>
+                    {% endif %}
+                </select>
+                <small class="field-error" data-error-for="recipientChoice"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="ufSubject">Subject</label>
+                <input type="text" id="ufSubject" name="subject" value="{{ form_data.subject }}" placeholder="Short summary" required>
+                <small class="field-error" data-error-for="ufSubject"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="ufMessage">Message</label>
+                <textarea id="ufMessage" name="message" rows="5" placeholder="Share bugs, feature ideas, or feedback..." required>{{ form_data.message }}</textarea>
+                <small class="field-error" data-error-for="ufMessage"></small>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-submit">
+                <span class="btn-label">Send Feedback</span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Your Sent Feedback</h2>
+        {% if sent_feedback %}
+        <div class="feedback-list">
+            {% for item in sent_feedback %}
+            <article class="feedback-item">
+                <div class="feedback-item-head">
+                    <strong>{{ item.subject }}</strong>
+                    <span class="muted-text">{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                </div>
+                <p class="feedback-meta">
+                    To:
+                    {% if item.recipient_role == 'admin' %}
+                        <strong>Admin</strong>
+                    {% else %}
+                        <strong>{{ item.vendor_production }}</strong>{% if item.product_name %} ({{ item.product_name }}){% endif %}
+                    {% endif %}
+                </p>
+                <p>{{ item.message }}</p>
+                {% if item.admin_reply %}
+                <div class="reply-box">
+                    <strong>Admin Reply:</strong> {{ item.admin_reply }}
+                </div>
+                {% endif %}
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted-text">You haven't sent any feedback yet.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

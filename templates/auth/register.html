@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<section class="auth-shell">
+    <div class="card auth-card auth-card-wide">
+        <div class="auth-header">
+            <span class="eyebrow">Create Account</span>
+            <h1>Join RailStore</h1>
+            <p class="muted-text">Choose User to browse and download releases, or Vendor to publish products.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.register') }}" class="styled-form" id="registerForm" novalidate data-loading-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label>Account Type</label>
+                <div class="role-selector" role="radiogroup" aria-label="Account role">
+                    <label class="role-option">
+                        <input type="radio" name="role" value="user" {% if form_data.role != 'vendor' %}checked{% endif %}>
+                        <span class="role-option-card">
+                            <strong>User</strong>
+                            <small>Download public &amp; early-access builds</small>
+                        </span>
+                    </label>
+                    <label class="role-option">
+                        <input type="radio" name="role" value="vendor" {% if form_data.role == 'vendor' %}checked{% endif %}>
+                        <span class="role-option-card">
+                            <strong>Vendor</strong>
+                            <small>Publish builds &amp; manage early access</small>
+                        </span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="regName">Full Name</label>
+                    <input type="text" id="regName" name="name" value="{{ form_data.name }}" placeholder="Jane Doe" required>
+                    <small class="field-error" data-error-for="regName"></small>
+                </div>
+
+                <div class="form-group vendor-only-field {% if form_data.role != 'vendor' %}is-hidden{% endif %}" id="productionFieldGroup">
+                    <label for="regProduction">Production (Company) Name</label>
+                    <input
+                        type="text"
+                        id="regProduction"
+                        name="production_name"
+                        value="{{ form_data.production_name }}"
+                        placeholder="Acme Softworks"
+                        {% if form_data.role == 'vendor' %}required{% endif %}
+                    >
+                    <small class="field-error" data-error-for="regProduction"></small>
+                </div>
+
+                <div class="form-group">
+                    <label for="regEmail">Email Address</label>
+                    <input type="email" id="regEmail" name="email" value="{{ form_data.email }}" placeholder="you@company.com" autocomplete="email" required>
+                    <small class="field-error" data-error-for="regEmail"></small>
+                </div>
+
+                <div class="form-group">
+                    <label for="regPassword">Password</label>
+                    <div class="input-with-action">
+                        <input type="password" id="regPassword" name="password" placeholder="Min 8 chars, letters + numbers" autocomplete="new-password" required>
+                        <button type="button" class="input-action-btn" data-toggle-password="regPassword">Show</button>
+                    </div>
+                    <small class="field-error" data-error-for="regPassword"></small>
+                </div>
+
+                <div class="form-group">
+                    <label for="regConfirmPassword">Confirm Password</label>
+                    <div class="input-with-action">
+                        <input type="password" id="regConfirmPassword" name="confirm_password" placeholder="Repeat password" autocomplete="new-password" required>
+                        <button type="button" class="input-action-btn" data-toggle-password="regConfirmPassword">Show</button>
+                    </div>
+                    <small class="field-error" data-error-for="regConfirmPassword"></small>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-submit">
+                <span class="btn-label">Create Account</span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <span>Already have an account?</span>
+            <a href="{{ url_for('auth.login') }}">Sign in</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

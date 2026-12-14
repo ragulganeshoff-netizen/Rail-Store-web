@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Admin Edit Product{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <span class="eyebrow">Admin Moderation</span>
+        <h1>Edit Product: {{ product.name }}</h1>
+        <p class="muted-text">Vendor: {{ product.vendor_name }} ({{ product.production_name }})</p>
+    </div>
+    <a href="{{ url_for('admin.products') }}" class="btn btn-secondary">&larr; Back to All Products</a>
+</section>
+
+<section class="card form-card">
+    <form method="POST" enctype="multipart/form-data" class="styled-form" id="productForm" novalidate data-loading-form data-mode="edit">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="productName">Product Name</label>
+                <input type="text" id="productName" name="name" value="{{ form_data.name }}" required>
+                <small class="field-error" data-error-for="productName"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="fileSize">File Size</label>
+                <input type="text" id="fileSize" name="file_size" value="{{ form_data.file_size }}" required>
+                <small class="field-error" data-error-for="fileSize"></small>
+            </div>
+
+            <div class="form-group form-span-2">
+                <label for="githubUrl">GitHub Download Link</label>
+                <input type="url" id="githubUrl" name="github_url" value="{{ form_data.github_url }}" required>
+                <small class="field-error" data-error-for="githubUrl"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="productStatus">Visibility Status</label>
+                <select id="productStatus" name="status" required>
+                    <option value="public" {% if form_data.status == 'public' %}selected{% endif %}>Public</option>
+                    <option value="early_access" {% if form_data.status == 'early_access' %}selected{% endif %}>Early Access</option>
+                </select>
+                <small class="field-error" data-error-for="productStatus"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="releaseDate">Optional Release Date</label>
+                <input type="date" id="releaseDate" name="release_date" value="{{ form_data.release_date }}">
+                <small class="field-error" data-error-for="releaseDate"></small>
+            </div>
+
+            <div class="form-group form-span-2">
+                <label for="productImage">Replace Product Thumbnail (optional)</label>
+                <input type="file" id="productImage" name="image" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+                <small class="field-error" data-error-for="productImage"></small>
+
+                <div class="image-preview-box" id="imagePreviewBox">
+                    <img id="imagePreview" src="{{ url_for('uploaded_image', filename=product.image_filename) }}" alt="Current product thumbnail">
+                </div>
+            </div>
+
+            <div class="form-group form-span-2">
+                <label>Replace 4 Product Images (optional)</label>
+                <div class="gallery-upload-grid">
+                    {% for slot in range(1, 5) %}
+                    {% set existing_fn = gallery_map.get(slot) if gallery_map else None %}
+                    <div class="gallery-upload-slot">
+                        <label for="galleryImage{{ slot }}">Product Image {{ slot }}</label>
+                        <input
+                            type="file"
+                            id="galleryImage{{ slot }}"
+                            name="gallery_image_{{ slot }}"
+                            class="gallery-file-input"
+                            data-preview-img="galleryPreview{{ slot }}"
+                            data-preview-box="galleryPreviewBox{{ slot }}"
+                            accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                        >
+                        <small class="field-error" data-error-for="galleryImage{{ slot }}"></small>
+                        <div class="image-preview-box image-preview-sm" id="galleryPreviewBox{{ slot }}" {% if not existing_fn %}hidden{% endif %}>
+                            <img
+                                id="galleryPreview{{ slot }}"
+                                src="{% if existing_fn %}{{ url_for('uploaded_image', filename=existing_fn) }}{% endif %}"
+                                alt="Product image {{ slot }} preview"
+                            >
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('admin.products') }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary btn-submit">
+                <span class="btn-label">Save Changes</span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+        </div>
+    </form>
+</section>
+{% endblock %}

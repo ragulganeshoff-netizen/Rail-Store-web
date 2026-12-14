@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Vendor Early Access{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <span class="eyebrow">Access Control</span>
+        <h1>Early Access Management</h1>
+        <p class="muted-text">Grant or revoke early access for your own Early Access products. Only user name and email are shown to protect privacy.</p>
+    </div>
+    <a href="{{ url_for('vendor.dashboard') }}" class="btn btn-secondary">&larr; Back to Products</a>
+</section>
+
+{% if early_products %}
+<section class="two-col-grid">
+    <div class="card">
+        <h2>Grant Early Access</h2>
+        <form method="GET" action="{{ url_for('vendor.early_access') }}" class="styled-form compact-form">
+            <div class="form-group">
+                <label for="selectProductFilter">Select Your Early Access Product</label>
+                <select id="selectProductFilter" name="product_id" onchange="this.form.submit()">
+                    {% for item in early_products %}
+                    <option value="{{ item.id }}" {% if item.id == selected_product_id %}selected{% endif %}>
+                        {{ item.name }}{% if item.release_date %} (Releases {{ item.release_date.strftime('%Y-%m-%d') }}){% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+
+        <form method="POST" action="{{ url_for('vendor.early_access') }}" class="styled-form" id="grantAccessForm" data-loading-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="grant">
+            <input type="hidden" name="product_id" value="{{ selected_product_id }}">
+
+            <div class="form-group">
+                <label for="vendorUserSearch">Search User by Name or Email</label>
+                <input type="search" id="vendorUserSearch" placeholder="Type name or email to filter..." data-user-search-url="{{ url_for('vendor.search_users_for_access') }}" data-target-select="vendorUserSelect">
+            </div>
+
+            <div class="form-group">
+                <label for="vendorUserSelect">Select User</label>
+                <select id="vendorUserSelect" name="user_id" required>
+                    <option value="">-- Choose a user --</option>
+                    {% for u in user_choices %}
+                    <option value="{{ u.id }}">{{ u.name }} ({{ u.email }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-submit">
+                <span class="btn-label">Grant Early Access</span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Granted Users</h2>
+        {% if grants %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Granted On</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g_row in grants %}
+                    <tr>
+                        <td><strong>{{ g_row.name }}</strong></td>
+                        <td>{{ g_row.email }}</td>
+                        <td>{{ g_row.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('vendor.early_access') }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="revoke">
+                                <input type="hidden" name="product_id" value="{{ selected_product_id }}">
+                                <input type="hidden" name="user_id" value="{{ g_row.user_id }}">
+                                <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="muted-text">No users have been granted early access for this product yet.</p>
+        {% endif %}
+    </div>
+</section>
+{% else %}
+<section class="card empty-state">
+    <h2>No Early Access Products</h2>
+    <p class="muted-text">Create a product with status set to Early Access (or edit an existing one) to assign testers.</p>
+    <a href="{{ url_for('vendor.add_product') }}" class="btn btn-primary">+ Add Product</a>
+</section>
+{% endif %}
+{% endblock %}

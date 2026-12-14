@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Products Catalog{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <span class="eyebrow">Downloads</span>
+        <h1>Product Catalog</h1>
+        <p class="muted-text">Browse verified public builds and any Early Access releases unlocked for your account.</p>
+    </div>
+</section>
+
+<section class="toolbar-card card">
+    <form method="GET" action="{{ url_for('user.dashboard') }}" class="search-bar">
+        <input type="search" name="q" value="{{ search_query }}" placeholder="Search by product name or production studio..." aria-label="Search products">
+        <button type="submit" class="btn btn-primary">Search</button>
+        {% if search_query %}
+        <a href="{{ url_for('user.dashboard') }}" class="btn btn-ghost">Clear</a>
+        {% endif %}
+    </form>
+</section>
+
+<section class="catalog-section">
+    <div class="section-heading">
+        <h2>Early Access</h2>
+        <span class="count-pill">{{ early_access_products|length }}</span>
+    </div>
+
+    {% if early_access_products %}
+    <div class="product-grid">
+        {% for product in early_access_products %}
+        <article class="card product-card product-card-early">
+            <div class="product-thumb-wrap">
+                <img src="{{ url_for('uploaded_image', filename=product.image_filename) }}" alt="{{ product.name }}" class="product-thumb" loading="lazy">
+                <span class="status-badge status-early_access">Early Access</span>
+            </div>
+            <div class="product-body">
+                <span class="production-label">{{ product.production_name }}</span>
+                <h3 class="product-title">{{ product.name }}</h3>
+                <div class="product-meta">
+                    <span>Size: <strong>{{ product.file_size }}</strong></span>
+                    {% if product.release_date %}
+                    <span>Public on: <strong>{{ product.release_date.strftime('%Y-%m-%d') }}</strong></span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="product-actions">
+                <a href="{{ url_for('user.download_product', product_id=product.id) }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">
+                    Download Build
+                </a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-inline">
+        <p class="muted-text">
+            {% if search_query %}
+                No granted Early Access products match "{{ search_query }}".
+            {% else %}
+                You do not have any Early Access releases granted right now.
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+</section>
+
+<section class="catalog-section">
+    <div class="section-heading">
+        <h2>Public Releases</h2>
+        <span class="count-pill">{{ public_products|length }}</span>
+    </div>
+
+    {% if public_products %}
+    <div class="product-grid">
+        {% for product in public_products %}
+        <article class="card product-card">
+            <div class="product-thumb-wrap">
+                <img src="{{ url_for('uploaded_image', filename=product.image_filename) }}" alt="{{ product.name }}" class="product-thumb" loading="lazy">
+                <span class="status-badge status-public">Public</span>
+            </div>
+            <div class="product-body">
+                <span class="production-label">{{ product.production_name }}</span>
+                <h3 class="product-title">{{ product.name }}</h3>
+                <div class="product-meta">
+                    <span>Size: <strong>{{ product.file_size }}</strong></span>
+                </div>
+            </div>
+            <div class="product-actions">
+                <a href="{{ url_for('user.download_product', product_id=product.id) }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">
+                    Download Build
+                </a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state">
+        <h3>No public products found</h3>
+        <p class="muted-text">
+            {% if search_query %}
+                Try clearing your search filter to see all available releases.
+            {% else %}
+                Vendors have not published any public products yet.
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

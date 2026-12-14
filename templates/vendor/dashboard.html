@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Vendor Dashboard{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <span class="eyebrow">{{ current_user.production_name or "Vendor Studio" }}</span>
+        <h1>My Products</h1>
+        <p class="muted-text">Publish software builds, manage early access releases, and track your catalog.</p>
+    </div>
+    <div class="page-head-actions">
+        <a href="{{ url_for('vendor.early_access') }}" class="btn btn-secondary">Manage Early Access</a>
+        <a href="{{ url_for('vendor.add_product') }}" class="btn btn-primary">+ Add Product</a>
+    </div>
+</section>
+
+<section class="stats-grid stats-grid-3">
+    <div class="stat-card">
+        <span class="stat-label">Total Products</span>
+        <strong class="stat-value">{{ stats.total_products or 0 }}</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Public Releases</span>
+        <strong class="stat-value">{{ stats.public_count or 0 }}</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Early Access</span>
+        <strong class="stat-value">{{ stats.early_count or 0 }}</strong>
+    </div>
+</section>
+
+<section class="toolbar-card card">
+    <form method="GET" action="{{ url_for('vendor.dashboard') }}" class="search-bar">
+        <input type="search" name="q" value="{{ search_query }}" placeholder="Search your products by name..." aria-label="Search products">
+        <button type="submit" class="btn btn-primary">Search</button>
+        {% if search_query %}
+        <a href="{{ url_for('vendor.dashboard') }}" class="btn btn-ghost">Clear</a>
+        {% endif %}
+    </form>
+</section>
+
+{% if products %}
+<section class="product-grid">
+    {% for product in products %}
+    <article class="card product-card">
+        <div class="product-thumb-wrap">
+            <img src="{{ url_for('uploaded_image', filename=product.image_filename) }}" alt="{{ product.name }}" class="product-thumb" loading="lazy">
+            <span class="status-badge status-{{ product.status }}">
+                {{ "Early Access" if product.status == "early_access" else "Public" }}
+            </span>
+        </div>
+        <div class="product-body">
+            <h2 class="product-title">{{ product.name }}</h2>
+            <div class="product-meta">
+                <span>Size: <strong>{{ product.file_size }}</strong></span>
+                {% if product.release_date %}
+                <span>Release: <strong>{{ product.release_date.strftime('%Y-%m-%d') }}</strong></span>
+                {% endif %}
+                {% if product.status == 'early_access' %}
+                <span>Granted Users: <strong>{{ product.grant_count }}</strong></span>
+                {% endif %}
+            </div>
+            <p class="github-preview" title="{{ product.github_url }}">
+                GitHub: <a href="{{ product.github_url }}" target="_blank" rel="noopener noreferrer">{{ product.github_url|truncate(44) }}</a>
+            </p>
+        </div>
+        <div class="product-actions">
+            <a href="{{ url_for('vendor.edit_product', product_id=product.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+            {% if product.status == 'early_access' %}
+            <a href="{{ url_for('vendor.early_access', product_id=product.id) }}" class="btn btn-ghost btn-sm">Access</a>
+            {% endif %}
+            <form method="POST" action="{{ url_for('vendor.delete_product', product_id=product.id) }}" class="inline-form" data-confirm="Delete '{{ product.name }}'? This removes the product and all early access grants.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+        </div>
+    </article>
+    {% endfor %}
+</section>
+{% else %}
+<section class="card empty-state">
+    <h2>No products yet</h2>
+    <p class="muted-text">Add your first product with a cover image and GitHub download link.</p>
+    <a href="{{ url_for('vendor.add_product') }}" class="btn btn-primary">+ Add First Product</a>
+</section>
+{% endif %}
+{% endblock %}

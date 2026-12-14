@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Admin Early Access{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <span class="eyebrow">Global Access Control</span>
+        <h1>Early Access Grants</h1>
+        <p class="muted-text">Grant or revoke early access for any user on any Early Access product.</p>
+    </div>
+</section>
+
+<section class="two-col-grid">
+    <div class="card">
+        <h2>Grant Early Access</h2>
+        {% if early_products %}
+        <form method="POST" action="{{ url_for('admin.early_access') }}" class="styled-form" data-loading-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="grant">
+
+            <div class="form-group">
+                <label for="adminProductSelect">Early Access Product</label>
+                <select id="adminProductSelect" name="product_id" required>
+                    {% for item in early_products %}
+                    <option value="{{ item.id }}" {% if item.id == selected_product_id %}selected{% endif %}>
+                        {{ item.name }} — {{ item.production_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="adminUserSearch">Search User by Name or Email</label>
+                <input type="search" id="adminUserSearch" placeholder="Type name or email..." data-user-search-url="{{ url_for('admin.search_users') }}" data-target-select="adminUserSelect">
+            </div>
+
+            <div class="form-group">
+                <label for="adminUserSelect">Select User</label>
+                <select id="adminUserSelect" name="user_id" required>
+                    <option value="">-- Choose a user --</option>
+                    {% for u in user_choices %}
+                    <option value="{{ u.id }}">{{ u.name }} ({{ u.email }}){% if u.is_blocked %} [Blocked]{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-submit">
+                <span class="btn-label">Grant Access</span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+        </form>
+        {% else %}
+        <p class="muted-text">There are currently no Early Access products.</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h2>All Active Grants</h2>
+        {% if all_grants %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>User</th>
+                        <th>Email</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in all_grants %}
+                    <tr>
+                        <td><strong>{{ row.product_name }}</strong></td>
+                        <td>{{ row.user_name }}</td>
+                        <td>{{ row.user_email }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin.early_access') }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="revoke">
+                                <input type="hidden" name="product_id" value="{{ row.product_id }}">
+                                <input type="hidden" name="user_id" value="{{ row.user_id }}">
+                                <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="muted-text">No early access grants exist yet.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

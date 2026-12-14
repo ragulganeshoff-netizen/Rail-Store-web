@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Vendor Feedback{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <span class="eyebrow">Communication</span>
+        <h1>Feedback Center</h1>
+        <p class="muted-text">Review feedback sent by users for your products or send a message to Admin.</p>
+    </div>
+</section>
+
+<section class="two-col-grid">
+    <div class="card">
+        <h2>Send Feedback to Admin</h2>
+        <form method="POST" action="{{ url_for('vendor.feedback') }}" class="styled-form" id="vendorFeedbackForm" novalidate data-loading-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="vfSubject">Subject</label>
+                <input type="text" id="vfSubject" name="subject" value="{{ form_data.subject }}" placeholder="Short summary" required>
+                <small class="field-error" data-error-for="vfSubject"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="vfMessage">Message</label>
+                <textarea id="vfMessage" name="message" rows="5" placeholder="Describe your question or request for Admin..." required>{{ form_data.message }}</textarea>
+                <small class="field-error" data-error-for="vfMessage"></small>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-submit">
+                <span class="btn-label">Send to Admin</span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+        </form>
+    </div>
+
+    <div class="stack-col">
+        <div class="card">
+            <h2>User Feedback on Your Products</h2>
+            {% if received_feedback %}
+            <div class="feedback-list">
+                {% for item in received_feedback %}
+                <article class="feedback-item">
+                    <div class="feedback-item-head">
+                        <strong>{{ item.subject }}</strong>
+                        <span class="muted-text">{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                    </div>
+                    <p class="feedback-meta">From: <strong>{{ item.sender_name }}</strong>{% if item.product_name %} &middot; Product: <strong>{{ item.product_name }}</strong>{% endif %}</p>
+                    <p>{{ item.message }}</p>
+                    {% if item.admin_reply %}
+                    <div class="reply-box">
+                        <strong>Admin Note:</strong> {{ item.admin_reply }}
+                    </div>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="muted-text">No user feedback received yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>Your Messages to Admin</h2>
+            {% if sent_to_admin %}
+            <div class="feedback-list">
+                {% for item in sent_to_admin %}
+                <article class="feedback-item">
+                    <div class="feedback-item-head">
+                        <strong>{{ item.subject }}</strong>
+                        <span class="muted-text">{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                    </div>
+                    <p>{{ item.message }}</p>
+                    {% if item.admin_reply %}
+                    <div class="reply-box">
+                        <strong>Admin Reply:</strong> {{ item.admin_reply }}
+                    </div>
+                    {% else %}
+                    <span class="status-badge status-pending">Awaiting Reply</span>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="muted-text">You have not sent any messages to Admin yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

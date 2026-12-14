@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <span class="eyebrow">{{ current_user.role|capitalize }} Account</span>
+        <h1>Profile Settings</h1>
+        <p class="muted-text">Update your name, email (Gmail), or account password.</p>
+    </div>
+    <a href="{{ url_for(dashboard_endpoint) }}" class="btn btn-secondary">&larr; Back to Dashboard</a>
+</section>
+
+<section class="two-col-grid">
+    <div class="card">
+        <h2>Account Details</h2>
+        <form method="POST" class="styled-form" id="profileDetailsForm" novalidate data-loading-form data-role="{{ current_user.role }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="form_type" value="details">
+
+            <div class="form-group">
+                <label for="profileName">Full Name</label>
+                <input type="text" id="profileName" name="name" value="{{ form_data.name }}" required>
+                <small class="field-error" data-error-for="profileName"></small>
+            </div>
+
+            {% if current_user.role == 'vendor' %}
+            <div class="form-group">
+                <label for="profileProduction">Production (Company) Name</label>
+                <input type="text" id="profileProduction" name="production_name" value="{{ form_data.production_name }}" required>
+                <small class="field-error" data-error-for="profileProduction"></small>
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="profileEmail">Email / Gmail</label>
+                <input type="email" id="profileEmail" name="email" value="{{ form_data.email }}" required>
+                <small class="field-error" data-error-for="profileEmail"></small>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-submit">
+                <span class="btn-label">Save Profile</span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Change Password</h2>
+        <form method="POST" class="styled-form" id="profilePasswordForm" novalidate data-loading-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="form_type" value="password">
+
+            <div class="form-group">
+                <label for="profileCurrentPassword">Current Password</label>
+                <div class="input-with-action">
+                    <input type="password" id="profileCurrentPassword" name="current_password" required autocomplete="current-password">
+                    <button type="button" class="input-action-btn" data-toggle-password="profileCurrentPassword">Show</button>
+                </div>
+                <small class="field-error" data-error-for="profileCurrentPassword"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="profileNewPassword">New Password</label>
+                <div class="input-with-action">
+                    <input type="password" id="profileNewPassword" name="new_password" placeholder="Min 8 chars, letters + numbers" required autocomplete="new-password">
+                    <button type="button" class="input-action-btn" data-toggle-password="profileNewPassword">Show</button>
+                </div>
+                <small class="field-error" data-error-for="profileNewPassword"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="profileConfirmPassword">Repeat New Password</label>
+                <div class="input-with-action">
+                    <input type="password" id="profileConfirmPassword" name="confirm_password" required autocomplete="new-password">
+                    <button type="button" class="input-action-btn" data-toggle-password="profileConfirmPassword">Show</button>
+                </div>
+                <small class="field-error" data-error-for="profileConfirmPassword"></small>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-submit">
+                <span class="btn-label">Update Password</span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+        </form>
+    </div>
+</section>
+{% endblock %}

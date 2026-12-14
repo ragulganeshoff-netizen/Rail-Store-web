@@ -1,0 +1,24 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+venv/
+.venv/
+env/
+
+# Local uploads (Railway uses mounted volume)
+uploads/
+
+# OS / IDE / Archives
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.zip

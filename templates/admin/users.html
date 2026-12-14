@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Manage Users & Vendors{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <span class="eyebrow">Accounts</span>
+        <h1>Users &amp; Vendors</h1>
+        <p class="muted-text">View, edit, block/unblock, or delete user and vendor accounts.</p>
+    </div>
+</section>
+
+<section class="toolbar-card card">
+    <div class="toolbar-split">
+        <div class="filter-pills">
+            <a href="{{ url_for('admin.users', role='all', q=search_query) }}" class="filter-pill {% if role_filter == 'all' %}active{% endif %}">All</a>
+            <a href="{{ url_for('admin.users', role='vendor', q=search_query) }}" class="filter-pill {% if role_filter == 'vendor' %}active{% endif %}">Vendors</a>
+            <a href="{{ url_for('admin.users', role='user', q=search_query) }}" class="filter-pill {% if role_filter == 'user' %}active{% endif %}">Users</a>
+        </div>
+        <form method="GET" action="{{ url_for('admin.users') }}" class="search-bar">
+            <input type="hidden" name="role" value="{{ role_filter }}">
+            <input type="search" name="q" value="{{ search_query }}" placeholder="Search name, email, or studio...">
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+    </div>
+</section>
+
+{% if accounts %}
+<section class="card table-card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Role</th>
+                    <th>Name</th>
+                    <th>Production</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for acc in accounts %}
+                <tr>
+                    <td><span class="role-tag role-{{ acc.role }}">{{ acc.role|capitalize }}</span></td>
+                    <td><strong>{{ acc.name }}</strong></td>
+                    <td>{{ acc.production_name or "—" }}</td>
+                    <td>{{ acc.email }}</td>
+                    <td>
+                        {% if acc.is_blocked %}
+                        <span class="status-badge status-blocked">Blocked</span>
+                        {% else %}
+                        <span class="status-badge status-public">Active</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="row-actions">
+                            <button
+                                type="button"
+                                class="btn btn-secondary btn-sm"
+                                data-open-edit-user
+                                data-user-id="{{ acc.id }}"
+                                data-user-role="{{ acc.role }}"
+                                data-user-name="{{ acc.name }}"
+                                data-user-production="{{ acc.production_name or '' }}"
+                                data-user-email="{{ acc.email }}"
+                            >Edit</button>
+
+                            <form method="POST" action="{{ url_for('admin.toggle_block_user', target_id=acc.id) }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-ghost btn-sm">
+                                    {{ "Unblock" if acc.is_blocked else "Block" }}
+                                </button>
+                            </form>
+
+                            <form method="POST" action="{{ url_for('admin.delete_user', target_id=acc.id) }}" class="inline-form" data-confirm="Permanently delete {{ acc.role }} '{{ acc.name }}'? This cannot be undone.">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% else %}
+<section class="card empty-state">
+    <h2>No accounts matched</h2>
+    <p class="muted-text">Try adjusting your role filter or search query.</p>
+</section>
+{% endif %}
+
+<div class="modal-backdrop" id="editUserModal" hidden>
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="editUserModalTitle">
+        <h3 id="editUserModalTitle">Edit Account</h3>
+        <form method="POST" id="editUserForm" class="styled-form" data-loading-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="editUserName">Full Name</label>
+                <input type="text" id="editUserName" name="name" required>
+            </div>
+
+            <div class="form-group" id="editUserProdGroup">
+                <label for="editUserProduction">Production (Company) Name</label>
+                <input type="text" id="editUserProduction" name="production_name">
+            </div>
+
+            <div class="form-group">
+                <label for="editUserEmail">Email</label>
+                <input type="email" id="editUserEmail" name="email" required>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" id="editUserCancelBtn">Cancel</button>
+                <button type="submit" class="btn btn-primary btn-submit">
+                    <span class="btn-label">Save Changes</span>
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

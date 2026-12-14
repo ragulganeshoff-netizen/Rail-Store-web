@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}RailStore{% endblock %} | RailStore</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/logo.ico') }}">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("railstore_theme");
+                var theme = (saved === "dark" || saved === "light")
+                    ? saved
+                    : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+                document.documentElement.setAttribute("data-theme", theme);
+            } catch (e) {
+                document.documentElement.setAttribute("data-theme", "light");
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body class="{% if current_user %}is-authenticated{% else %}is-guest{% endif %}">
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="{{ url_for('index') }}" class="brand">
+                <img src="{{ url_for('static', filename='img/logo.png') }}" alt="RailStore logo" class="brand-logo">
+                <span class="brand-text">
+                    <strong>RailStore</strong>
+                    <small>Product Distribution</small>
+                </span>
+            </a>
+
+            <div class="header-controls">
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark and light theme" aria-pressed="false" title="Toggle theme">
+                    <span class="theme-icon theme-icon-sun" aria-hidden="true">&#9728;</span>
+                    <span class="theme-icon theme-icon-moon" aria-hidden="true">&#9790;</span>
+                    <span class="theme-label" id="themeToggleLabel">Dark</span>
+                </button>
+
+                {% if current_user %}
+                <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="primaryNav" aria-label="Toggle navigation">
+                    <span></span><span></span><span></span>
+                </button>
+
+                <nav class="primary-nav" id="primaryNav" aria-label="Main navigation">
+                    {% if current_user.role == 'vendor' %}
+                        <a href="{{ url_for('vendor.dashboard') }}" class="nav-link {% if request.endpoint == 'vendor.dashboard' %}active{% endif %}">My Products</a>
+                        <a href="{{ url_for('vendor.add_product') }}" class="nav-link {% if request.endpoint == 'vendor.add_product' %}active{% endif %}">Add Product</a>
+                        <a href="{{ url_for('vendor.early_access') }}" class="nav-link {% if request.endpoint == 'vendor.early_access' %}active{% endif %}">Early Access</a>
+                        <a href="{{ url_for('vendor.feedback') }}" class="nav-link {% if request.endpoint == 'vendor.feedback' %}active{% endif %}">Feedback</a>
+                        <a href="{{ url_for('vendor.profile') }}" class="nav-link {% if request.endpoint == 'vendor.profile' %}active{% endif %}">Profile</a>
+                    {% elif current_user.role == 'user' %}
+                        <a href="{{ url_for('user.dashboard') }}" class="nav-link {% if request.endpoint == 'user.dashboard' %}active{% endif %}">Products</a>
+                        <a href="{{ url_for('user.feedback') }}" class="nav-link {% if request.endpoint == 'user.feedback' %}active{% endif %}">Feedback</a>
+                        <a href="{{ url_for('user.profile') }}" class="nav-link {% if request.endpoint == 'user.profile' %}active{% endif %}">Profile</a>
+                    {% elif current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin.dashboard') }}" class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">Overview</a>
+                        <a href="{{ url_for('admin.users') }}" class="nav-link {% if request.endpoint == 'admin.users' %}active{% endif %}">Users &amp; Vendors</a>
+                        <a href="{{ url_for('admin.products') }}" class="nav-link {% if request.endpoint == 'admin.products' %}active{% endif %}">Products</a>
+                        <a href="{{ url_for('admin.early_access') }}" class="nav-link {% if request.endpoint == 'admin.early_access' %}active{% endif %}">Early Access</a>
+                        <a href="{{ url_for('admin.feedback') }}" class="nav-link {% if request.endpoint == 'admin.feedback' %}active{% endif %}">Feedback</a>
+                        <a href="{{ url_for('admin.settings') }}" class="nav-link {% if request.endpoint == 'admin.settings' %}active{% endif %}">Password</a>
+                    {% endif %}
+
+                    <div class="nav-user-group">
+                        <span class="user-pill">
+                            <span class="role-tag role-{{ current_user.role }}">{{ current_user.role|capitalize }}</span>
+                            <span class="user-name">{{ current_user.name }}</span>
+                        </span>
+                        <form method="POST" action="{{ url_for('auth.logout') }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-ghost btn-sm">Logout</button>
+                        </form>
+                    </div>
+                </nav>
+                {% else %}
+                <nav class="guest-nav" aria-label="Account links">
+                    <a href="{{ url_for('auth.login') }}" class="nav-link {% if request.endpoint == 'auth.login' %}active{% endif %}">Login</a>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Register</a>
+                </nav>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="toast toast-{{ category }}" role="alert">
+                    <span class="toast-dot" aria-hidden="true"></span>
+                    <span class="toast-message">{{ message }}</span>
+                    <button type="button" class="toast-close" aria-label="Dismiss message">&times;</button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <main class="main-content page-enter">
+        <div class="container">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span>&copy; {{ current_year }} RailStore. Secure Product &amp; Early Access Distribution.</span>
+            <span class="footer-meta">Powered by Flask &amp; MySQL</span>
+        </div>
+    </footer>
+
+    <div class="modal-backdrop" id="confirmModal" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+            <h3 id="confirmModalTitle">Confirm Action</h3>
+            <p id="confirmModalMessage">Are you sure you want to continue?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" id="confirmCancelBtn">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmProceedBtn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

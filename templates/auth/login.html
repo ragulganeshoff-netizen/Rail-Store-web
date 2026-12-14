@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<section class="auth-shell">
+    <div class="card auth-card">
+        <div class="auth-header">
+            <span class="eyebrow">Welcome back</span>
+            <h1>Sign in to RailStore</h1>
+            <p class="muted-text">Users &amp; Vendors sign in with email. Admins sign in with username.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.login') }}" class="styled-form" id="loginForm" novalidate data-loading-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="identifier">Email or Username</label>
+                <input
+                    type="text"
+                    id="identifier"
+                    name="identifier"
+                    value="{{ identifier }}"
+                    placeholder="you@example.com or Admin username"
+                    autocomplete="username"
+                    required
+                >
+                <small class="field-error" data-error-for="identifier"></small>
+            </div>
+
+            <div class="form-group">
+                <div class="label-row">
+                    <label for="password">Password</label>
+                    <a href="{{ url_for('auth.forgot_password') }}" class="forgot-link">Forgot password?</a>
+                </div>
+                <div class="input-with-action">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+                    <button type="button" class="input-action-btn" data-toggle-password="password" aria-label="Show password">Show</button>
+                </div>
+                <small class="field-error" data-error-for="password"></small>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-submit">
+                <span class="btn-label">Sign In</span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <span>New here?</span>
+            <a href="{{ url_for('auth.register') }}">Create a User or Vendor account</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Admin Settings{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <span class="eyebrow">Security</span>
+        <h1>Admin Password Settings</h1>
+        <p class="muted-text">Changes are stored hashed in MySQL and are never overwritten on redeploy.</p>
+    </div>
+</section>
+
+<section class="card form-card form-card-narrow">
+    <h2>Change Admin Password</h2>
+    <form method="POST" action="{{ url_for('admin.settings') }}" class="styled-form" id="adminPasswordForm" novalidate data-loading-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+            <label for="currentPassword">Current Password</label>
+            <div class="input-with-action">
+                <input type="password" id="currentPassword" name="current_password" required autocomplete="current-password">
+                <button type="button" class="input-action-btn" data-toggle-password="currentPassword">Show</button>
+            </div>
+            <small class="field-error" data-error-for="currentPassword"></small>
+        </div>
+
+        <div class="form-group">
+            <label for="newPassword">New Password</label>
+            <div class="input-with-action">
+                <input type="password" id="newPassword" name="new_password" placeholder="Min 8 chars, letters + numbers" required autocomplete="new-password">
+                <button type="button" class="input-action-btn" data-toggle-password="newPassword">Show</button>
+            </div>
+            <small class="field-error" data-error-for="newPassword"></small>
+        </div>
+
+        <div class="form-group">
+            <label for="confirmNewPassword">Confirm New Password</label>
+            <div class="input-with-action">
+                <input type="password" id="confirmNewPassword" name="confirm_password" required autocomplete="new-password">
+                <button type="button" class="input-action-btn" data-toggle-password="confirmNewPassword">Show</button>
+            </div>
+            <small class="field-error" data-error-for="confirmNewPassword"></small>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-submit">
+            <span class="btn-label">Update Password</span>
+            <span class="btn-spinner" aria-hidden="true"></span>
+        </button>
+    </form>
+</section>
+{% endblock %}

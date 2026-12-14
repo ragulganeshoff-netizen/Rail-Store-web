@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Admin Feedback{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <span class="eyebrow">Moderation &amp; Support</span>
+        <h1>All Feedback</h1>
+        <p class="muted-text">Review messages from users and vendors, post replies, or remove entries.</p>
+    </div>
+    <div class="filter-pills">
+        <a href="{{ url_for('admin.feedback', filter='all') }}" class="filter-pill {% if filter_mode != 'unreplied' %}active{% endif %}">All</a>
+        <a href="{{ url_for('admin.feedback', filter='unreplied') }}" class="filter-pill {% if filter_mode == 'unreplied' %}active{% endif %}">Needs Reply</a>
+    </div>
+</section>
+
+{% if feedback_items %}
+<section class="stack-col">
+    {% for item in feedback_items %}
+    <article class="card feedback-admin-card">
+        <div class="feedback-item-head">
+            <div>
+                <span class="role-tag role-{{ item.sender_role }}">{{ item.sender_role|capitalize }}</span>
+                <strong>{{ item.subject }}</strong>
+            </div>
+            <span class="muted-text">{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+        </div>
+
+        <p class="feedback-meta">
+            From: <strong>{{ item.sender_name }}</strong> ({{ item.sender_email }}) &rarr;
+            To:
+            {% if item.recipient_role == 'admin' %}
+                <strong>Admin</strong>
+            {% else %}
+                <strong>{{ item.recipient_production or item.recipient_name }}</strong>{% if item.product_name %} &middot; {{ item.product_name }}{% endif %}
+            {% endif %}
+        </p>
+
+        <p class="feedback-body">{{ item.message }}</p>
+
+        {% if item.admin_reply %}
+        <div class="reply-box">
+            <strong>Your Reply{% if item.replied_at %} ({{ item.replied_at.strftime('%Y-%m-%d %H:%M') }}){% endif %}:</strong>
+            <p>{{ item.admin_reply }}</p>
+        </div>
+        {% endif %}
+
+        <div class="feedback-admin-actions">
+            <form method="POST" action="{{ url_for('admin.reply_feedback', feedback_id=item.id) }}" class="reply-form" data-loading-form>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input
+                    type="text"
+                    name="admin_reply"
+                    value="{{ item.admin_reply or '' }}"
+                    placeholder="Write or update an admin reply..."
+                    minlength="2"
+                    maxlength="2000"
+                    required
+                >
+                <button type="submit" class="btn btn-primary btn-sm btn-submit">
+                    <span class="btn-label">{{ "Update Reply" if item.admin_reply else "Send Reply" }}</span>
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                </button>
+            </form>
+
+            <form method="POST" action="{{ url_for('admin.delete_feedback', feedback_id=item.id) }}" class="inline-form" data-confirm="Delete this feedback entry permanently?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+        </div>
+    </article>
+    {% endfor %}
+</section>
+{% else %}
+<section class="card empty-state">
+    <h2>No feedback items</h2>
+    <p class="muted-text">Everything is up to date.</p>
+</section>
+{% endif %}
+{% endblock %}
